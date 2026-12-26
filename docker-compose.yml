@@ -1,0 +1,40 @@
+# Levantar todo:   docker compose up --build        (abrir http://localhost:8000)
+# Con GPU NVIDIA:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+#
+# La primera vez descarga la imagen de Ollama y el modelo (varios GB). Se guarda en volúmenes,
+# así que las siguientes veces arranca directo.
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    # No se publica al host: solo la app habla con Ollama.
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    ports:
+      # Solo accesible desde tu propia computadora: la app no tiene login y guarda tus datos.
+      - "127.0.0.1:8000:8000"
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-http://host.docker.internal:1234/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_NUM_CTX: ${LLM_NUM_CTX:-4096}
+      ENGLISH_LEVEL: ${ENGLISH_LEVEL:-B1}
+    extra_hosts:
+      # Permite usar LM Studio / Ollama instalados en tu PC desde el contenedor (Linux).
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - app_data:/data
+
+volumes:
+  ollama_models:
+  app_data:

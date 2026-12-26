@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "type": "perfil",
+      "title": "EJEMPLO – Quién soy",
+      "content": "Estudiante de [carrera] con formación en desarrollo backend. Busco mi primera experiencia sólida en un equipo de desarrollo. Reemplazá este texto por el tuyo.",
+      "tags": "perfil"
+    },
+    {
+      "type": "proyecto",
+      "title": "EJEMPLO – API de turnos con colas",
+      "content": "Proyecto personal: API REST en Python (FastAPI) con PostgreSQL. Usé RabbitMQ para procesar recordatorios en segundo plano y Docker Compose para levantar todo. Qué hice yo: diseñé el modelo de datos, escribí los endpoints y los tests. Qué aprendí: manejo de errores y reintentos en tareas asíncronas. Reemplazalo por un proyecto tuyo, explicado como se lo contarías a un entrevistador.",
+      "tags": "python, fastapi, postgresql, rabbitmq, docker"
+    },
+    {
+      "type": "dato_fijo",
+      "title": "EJEMPLO – Disponibilidad",
+      "content": "Disponibilidad para empezar: [completar]. Modalidad: [remoto / híbrido / presencial]. Pretensión salarial: [completar o 'a conversar'].",
+      "tags": "disponibilidad, salario"
+    }
+  ],
+  "skills": [
+    {"name": "Python", "level": "proyecto", "category": "", "aliases": "", "notes": "Proyectos propios."},
+    {"name": "Docker", "level": "proyecto", "category": "", "aliases": "", "notes": "Docker Compose en proyectos propios."},
+    {"name": "RabbitMQ", "level": "proyecto", "category": "", "aliases": "", "notes": "Cola para tareas en segundo plano en un proyecto propio."},
+    {"name": "PostgreSQL", "level": "curso", "category": "", "aliases": "postgres", "notes": "Lo vi en un curso y lo practiqué."},
+    {"name": "Kubernetes", "level": "conceptual", "category": "", "aliases": "k8s", "notes": "Conozco los conceptos básicos; no lo usé."}
+  ],
+  "answers": []
+}

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postulaciones AI</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e3e1d9;
+    --accent: #1f5f4a; --accent-ink: #ffffff; --warn: #a15c00; --warn-bg: #fff3dc;
+    --info: #2d4f8a; --info-bg: #e8eefb; --ok: #1f6b3a; --ok-bg: #e5f4ea; --bad: #a3261f; --bad-bg: #fbe9e7;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151614; --surface: #1e201d; --ink: #ecebe6; --muted: #9b9a92; --line: #31332e;
+      --accent: #5fbf9a; --accent-ink: #0f1a15; --warn: #f0b45a; --warn-bg: #3a2c12;
+      --info: #8fb0ee; --info-bg: #1b2740; --ok: #7bd69a; --ok-bg: #16301f; --bad: #f08a82; --bad-bg: #3b1b18;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 14px 20px;
+           border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; color: var(--muted);
+               font: inherit; cursor: pointer; }
+  nav button.on { background: var(--bg); color: var(--ink); font-weight: 600; }
+  #llmBadge { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.ok { background: #2fa866; } .dot.bad { background: #d6453d; } .dot.wait { background: #e0a22e; }
+  main { max-width: 1040px; margin: 0 auto; padding: 22px 20px 60px; }
+  section { display: none; } section.on { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  h3 { font-size: 13px; margin: 16px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  textarea { resize: vertical; min-height: 90px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 14px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+  button.primary, button.sec, button.danger { font: inherit; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--line); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.sec { background: var(--surface); color: var(--ink); }
+  button.danger { background: var(--surface); color: var(--bad); }
+  button:disabled { opacity: .55; cursor: wait; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+  .lvl-produccion { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .lvl-proyecto, .lvl-curso { background: var(--info-bg); color: var(--info); border-color: transparent; }
+  .lvl-conceptual { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+  .lvl-ninguno { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+  .msg { padding: 9px 12px; border-radius: 8px; margin: 6px 0; font-size: 14px; }
+  .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg.info { background: var(--info-bg); color: var(--info); }
+  .msg.err { background: var(--bad-bg); color: var(--bad); }
+  .msg.good { background: var(--ok-bg); color: var(--ok); }
+  .list-item { border-top: 1px solid var(--line); padding: 11px 0; display: flex; gap: 12px; justify-content: space-between; }
+  .list-item:first-child { border-top: 0; }
+  .list-item .body { min-width: 0; flex: 1; }
+  .list-item .title { font-weight: 600; }
+  .list-item .snip { color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow: hidden; max-height: 4.6em; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+  .answer { font-size: 15.5px; min-height: 150px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .progress { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); margin-top: 8px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent);
+          border-radius: 50%; animation: sp .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Postulaciones AI</h1>
+  <nav id="nav">
+    <button data-tab="answer" class="on">Responder</button>
+    <button data-tab="bank">Mi banco</button>
+    <button data-tab="history">Historial</button>
+    <button data-tab="settings">Ajustes</button>
+  </nav>
+  <div id="llmBadge"><span class="dot wait"></span><span>comprobando IA…</span></div>
+</header>
+
+<main>
+<!-- ============================ RESPONDER ============================ -->
+<section id="tab-answer" class="on">
+  <div class="card">
+    <h2>El puesto</h2>
+    <div class="row">
+      <div><label for="company">Empresa</label><input id="company" placeholder="Ej: Zentor"></div>
+      <div><label for="role">Rol</label><input id="role" placeholder="Ej: Backend Developer"></div>
+    </div>
+    <details>
+      <summary>Pegar la descripción del aviso (mejora la respuesta)</summary>
+      <textarea id="job" placeholder="Pegá acá el texto del aviso…"></textarea>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>La pregunta</h2>
+    <textarea id="question" placeholder="Pegá la pregunta del formulario. Ej: ¿Tenés experiencia con Kafka?"></textarea>
+    <div class="row">
+      <div><label for="lang">Idioma de la respuesta</label>
+        <select id="lang"><option value="es">Español</option><option value="en">Inglés (simple, para entrevista)</option></select></div>
+      <div><label for="maxw">Máximo de palabras</label><input id="maxw" type="number" min="20" max="600" value="150"></div>
+      <div><label for="verify">Verificación extra con la IA</label>
+        <select id="verify"><option value="1">Sí (más lento, más seguro)</option><option value="0">No</option></select></div>
+    </div>
+    <div class="btns">
+      <button class="primary" id="goBtn">Armar respuesta</button>
+      <span class="muted" id="goHint"></span>
+    </div>
+    <div id="genError"></div>
+  </div>
+
+  <div id="result" style="display:none">
+    <div class="card">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px">
+        <h2 style="margin:0">Tu respuesta</h2>
+        <span class="pill" id="qtypePill"></span><span class="pill" id="modelPill"></span>
+      </div>
+      <textarea id="draft" class="answer"></textarea>
+      <div class="btns">
+        <button class="primary" id="approveBtn">Aprobar y guardar</button>
+        <button class="sec" id="copyBtn">Copiar</button>
+        <button class="sec" id="regenBtn">Regenerar</button>
+        <span class="muted" id="saveMsg"></span>
+      </div>
+      <h3>Controles de honestidad</h3>
+      <div id="warnings"></div>
+      <h3>Qué sabe la app de las herramientas de la pregunta</h3>
+      <div id="skillsUsed"></div>
+      <details><summary>Fuentes de tu banco que usó</summary><div id="sources" class="muted"></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== BANCO ============================== -->
+<section id="tab-bank">
+  <div class="cols">
+    <div class="card">
+      <h2>Entradas</h2>
+      <p class="muted">Proyectos explicados, cursos, historias, datos fijos (disponibilidad, pretensión) y un <b>perfil</b> breve que se usa siempre.</p>
+      <input id="entryFilter" placeholder="Filtrar…">
+      <div id="entryList" style="margin-top:8px"></div>
+      <h3 id="entryFormTitle">Nueva entrada</h3>
+      <input type="hidden" id="entryId">
+      <div class="row">
+        <div><label for="entryType">Tipo</label><select id="entryType"></select></div>
+        <div><label for="entryTags">Etiquetas</label><input id="entryTags" placeholder="python, api, docker"></div>
+      </div>
+      <label for="entryTitle">Título</label><input id="entryTitle">
+      <label for="entryContent">Contenido (explicalo como si se lo contaras a un entrevistador)</label>
+      <textarea id="entryContent" style="min-height:150px"></textarea>
+      <div class="btns">
+        <button class="primary" id="entrySave">Guardar</button>
+        <button class="sec" id="entryReset">Limpiar</button>
+      </div>
+      <div id="entryMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Habilidades y nivel real</h2>
+      <p class="muted">El nivel manda: la app nunca redacta por encima de lo que cargues acá.</p>
+      <div id="skillList"></div>
+      <h3>Agregar o actualizar</h3>
+      <div class="row">
+        <div><label for="skillName">Herramienta</label><input id="skillName" placeholder="Ej: Docker"></div>
+        <div><label for="skillLevel">Nivel</label><select id="skillLevel"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="skillCat">Categoría (opcional)</label><input id="skillCat" placeholder="Se completa sola si es conocida"></div>
+        <div><label for="skillAliases">Otros nombres (opcional)</label><input id="skillAliases" placeholder="coma, separados"></div>
+      </div>
+      <label for="skillNotes">Detalle (opcional)</label><input id="skillNotes" placeholder="Ej: lo usé para levantar el backend de mi juego">
+      <div class="btns"><button class="primary" id="skillSave">Guardar habilidad</button></div>
+      <div id="skillMsg"></div>
+      <h3>Importación inteligente</h3>
+      <div style="background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px">
+        <div style="font-weight:600; margin-bottom:4px">📄 Cargar CV (PDF)</div>
+        <p class="muted" style="margin:0 0 8px">Extrae automáticamente tu perfil, experiencia laboral, proyectos y tecnologías sin mentir.</p>
+        <div class="btns" style="margin-top:0">
+          <button class="sec" id="uploadCvBtn">Subir CV en PDF</button>
+          <input type="file" id="cvFile" accept=".pdf,application/pdf" style="display:none">
+          <span class="muted" id="cvStatus"></span>
+        </div>
+      </div>
+
+      <div style="background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px">
+        <div style="font-weight:600; margin-bottom:4px">🐙 Importar desde GitHub</div>
+        <p class="muted" style="margin:0 0 8px">Ingresá la URL de tu repositorio para analizarlo y agregarlo a tu banco de proyectos.</p>
+        <input id="ghUrl" placeholder="https://github.com/usuario/proyecto" style="margin-bottom:8px">
+        <label style="margin:0 0 8px; display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer">
+          <input type="checkbox" id="ghDeep" style="width:auto"> Clonar repo temporalmente (análisis profundo de dependencias y arquitectura)
+        </label>
+        <div class="btns" style="margin-top:0">
+          <button class="sec" id="ghImportBtn">Analizar e importar repo</button>
+          <span class="muted" id="ghStatus"></span>
+        </div>
+      </div>
+
+      <h3>Copia de seguridad</h3>
+      <div class="btns" style="margin-top:0">
+        <button class="sec" id="exportBtn">Exportar (JSON)</button>
+        <button class="sec" id="importBtn">Importar (JSON)</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+      <div id="ioMsg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ HISTORIAL ============================ -->
+<section id="tab-history">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+      <h2 style="margin:0">Respuestas anteriores</h2>
+      <label style="margin:0; display:flex; align-items:center; gap:6px"><input type="checkbox" id="onlyApproved" style="width:auto"> solo aprobadas</label>
+    </div>
+    <div id="historyList" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- ============================= AJUSTES ============================= -->
+<section id="tab-settings">
+  <div class="card">
+    <h2>Motor de IA</h2>
+    <p class="muted">Todo corre en tu máquina por defecto. Si querés mejor calidad podés usar un modelo más grande o tu propia API key; en ese caso lo que escribas en una pregunta viaja a ese proveedor.</p>
+    <div class="row">
+      <div><label for="sProvider">Proveedor</label>
+        <select id="sProvider">
+          <option value="ollama">Ollama (local, incluido en Docker)</option>
+          <option value="openai_compat">Servidor compatible con OpenAI (LM Studio, OpenAI…)</option>
+          <option value="anthropic">Anthropic (API key propia)</option>
+        </select></div>
+      <div><label for="sModel">Modelo</label><input id="sModel" placeholder="qwen2.5:3b"></div>
+    </div>
+    <div id="fOllama"><label for="sOllamaUrl">URL de Ollama</label><input id="sOllamaUrl"></div>
+    <div id="fOpenai">
+      <label for="sOpenaiUrl">URL base (termina en /v1)</label><input id="sOpenaiUrl" placeholder="http://host.docker.internal:1234/v1">
+      <label for="sOpenaiKey">API key (opcional en servidores locales)</label><input id="sOpenaiKey" type="password" autocomplete="off">
+      <div class="muted" id="openaiKeyState"></div>
+    </div>
+    <div id="fAnthropic">
+      <label for="sAnthropicKey">API key de Anthropic</label><input id="sAnthropicKey" type="password" autocomplete="off">
+      <div class="muted" id="anthropicKeyState"></div>
+    </div>
+    <div class="row">
+      <div><label for="sCtx">Contexto (tokens)</label><input id="sCtx" type="number" min="1024" step="512"></div>
+      <div><label for="sEnglish">Nivel de inglés para respuestas en inglés</label>
+        <select id="sEnglish"><option>A2</option><option>B1</option><option>B2</option><option>C1</option></select></div>
+    </div>
+    <p class="muted">Las keys se guardan en el archivo de datos local de la app (sin cifrar). Usá la app solo en tu propia computadora.</p>
+    <div class="btns">
+      <button class="primary" id="sSave">Guardar</button>
+      <button class="sec" id="sTest">Probar conexión</button>
+      <button class="sec" id="sPull">Descargar modelo</button>
+    </div>
+    <div id="sMsg"></div>
+    <div class="progress" id="pullBar" style="display:none"><div></div></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QTYPE = {tecnica:'técnica', proyecto:'proyecto', motivacion:'motivación', situacional:'situacional',
+               salario:'salario', disponibilidad:'disponibilidad', general:'general'};
+const LEVEL = {ninguno:'ninguno', conceptual:'conceptual', curso:'curso', proyecto:'proyectos propios', produccion:'trabajo real'};
+let meta = {levels: [], entry_types: []};
+let current = null;      // respuesta mostrada
+let entriesCache = [];
+
+async function api(path, opts = {}) {
+  const init = {method: opts.method || 'GET', headers: {'Content-Type': 'application/json'}};
+  if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+  const r = await fetch('/api' + path, init);
+  if (!r.ok) {
+    let d = ''; try { d = (await r.json()).detail; } catch (e) {}
+    throw new Error(typeof d === 'string' && d ? d : 'Error ' + r.status);
+  }
+  return r.json();
+}
+const note = (id, kind, text) => { $(id).innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ''; };
+
+/* ------------------------------ pestañas ------------------------------ */
+document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'bank') loadBank();
+  if (b.dataset.tab === 'history') loadHistory();
+  if (b.dataset.tab === 'settings') loadSettings();
+  refreshBadge();
+}));
+
+/* ------------------------------ estado IA ------------------------------ */
+let pollTimer = null;
+async function refreshBadge() {
+  const el = $('llmBadge');
+  try {
+    const s = await api('/llm/status');
+    let cls = 'wait', text = '';
+    if (s.provider === 'ollama') {
+      if (s.pull && s.pull.status === 'pulling') { text = `descargando modelo ${s.model}…`; showPull(s.pull); schedulePoll(); }
+      else if (s.reachable === false) { cls = 'bad'; text = 'Ollama no responde'; }
+      else if (s.model_available === false) { cls = 'wait'; text = `falta descargar ${s.model}`; }
+      else { cls = 'ok'; text = `Ollama · ${s.model}`; hidePull(); }
+    } else if (s.provider === 'openai_compat') {
+      cls = s.reachable === false ? 'bad' : 'ok';
+      text = s.reachable === false ? 'servidor de IA sin conexión' : `compatible OpenAI · ${s.model}`;
+    } else {
+      cls = s.message.startsWith('Falta') ? 'bad' : 'ok';
+      text = `Anthropic · ${s.model}` + (cls === 'bad' ? ' (falta key)' : '');
+    }
+    el.innerHTML = `<span class="dot ${cls}"></span><span>${esc(text)}</span>`;
+    $('goHint').textContent = cls === 'ok' ? '' : (cls === 'wait' ? 'Esperá a que termine la descarga del modelo.' : 'Revisá Ajustes.');
+  } catch (e) { el.innerHTML = '<span class="dot bad"></span><span>sin conexión con la app</span>'; }
+}
+function schedulePoll() { if (!pollTimer) pollTimer = setInterval(async () => {
+  const s = await api('/llm/status').catch(() => null);
+  if (!s || !s.pull || s.pull.status !== 'pulling') { clearInterval(pollTimer); pollTimer = null; refreshBadge(); } else showPull(s.pull);
+}, 2000); }
+function showPull(p) {
+  const bar = $('pullBar'); bar.style.display = 'block';
+  bar.firstElementChild.style.width = p.total ? Math.round(100 * p.completed / p.total) + '%' : '8%';
+}
+function hidePull() { $('pullBar').style.display = 'none'; }
+
+/* ------------------------------ responder ------------------------------ */
+['company', 'role', 'job'].forEach((id) => {
+  try { $(id).value = localStorage.getItem('pj_' + id) || ''; } catch (e) {}
+  $(id).addEventListener('input', () => { try { localStorage.setItem('pj_' + id, $(id).value); } catch (e) {} });
+});
+
+async function generate() {
+  const question = $('question').value.trim();
+  if (question.length < 3) { note('genError', 'err', 'Escribí la pregunta primero.'); return; }
+  const btn = $('goBtn'), rb = $('regenBtn');
+  btn.disabled = rb.disabled = true; btn.innerHTML = '<span class="spin"></span>Pensando…';
+  note('genError', '', '');
+  try {
+    const r = await api('/answers/generate', {method: 'POST', body: {
+      question, company: $('company').value, role: $('role').value, job_description: $('job').value,
+      language: $('lang').value, max_words: parseInt($('maxw').value || '150', 10), verify: $('verify').value === '1'}});
+    show(r);
+  } catch (e) { note('genError', 'err', e.message); }
+  btn.disabled = rb.disabled = false; btn.textContent = 'Armar respuesta';
+}
+function show(r) {
+  current = r; $('result').style.display = 'block';
+  $('qtypePill').textContent = 'pregunta ' + (QTYPE[r.qtype] || r.qtype);
+  $('modelPill').textContent = (r.model || '') + (r.seconds ? ` · ${r.seconds}s` : '');
+  $('draft').value = r.final !== undefined ? r.final : r.draft;
+  $('saveMsg').textContent = '';
+  const w = r.warnings || [];
+  $('warnings').innerHTML = w.length
+    ? w.map((x) => `<div class="msg ${x.level === 'warn' ? 'warn' : 'info'}">${esc(x.text)}</div>`).join('')
+    : '<div class="msg good">Sin alertas automáticas. Igual leé la respuesta antes de enviarla.</div>';
+  if (r.verifier && r.verifier.status === 'unavailable') $('warnings').innerHTML += '<div class="msg info">La verificación con la IA no devolvió un resultado usable (pasa con modelos chicos).</div>';
+  const sk = r.skills || [];
+  $('skillsUsed').innerHTML = sk.length ? sk.map((s) => `
+    <div style="margin:6px 0"><b>${esc(s.tech)}</b> <span class="pill lvl-${esc(s.level)}">${esc(LEVEL[s.level] || s.level)}</span>
+    <div class="muted">${esc(s.phrase)}</div></div>`).join('') : '<span class="muted">La pregunta no menciona herramientas conocidas.</span>';
+  $('sources').innerHTML = (r.sources || []).length
+    ? r.sources.map((s) => `<div>• ${esc(s.title)} <span class="pill">${esc(s.type)}</span> — ${esc(s.reason)}</div>`).join('')
+    : 'No usó entradas de tu banco (cargá proyectos en “Mi banco”).';
+  $('result').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+$('goBtn').addEventListener('click', generate);
+$('regenBtn').addEventListener('click', generate);
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('draft').value); $('saveMsg').textContent = 'Copiado'; }
+  catch (e) { $('draft').select(); $('saveMsg').textContent = 'Seleccionado: copiá con Ctrl+C'; }
+});
+$('approveBtn').addEventListener('click', async () => {
+  if (!current) return;
+  try { await api('/answers/' + current.id, {method: 'PUT', body: {final: $('draft').value, approved: true}});
+        $('saveMsg').textContent = 'Guardada. La app la va a usar como ejemplo de tu voz.'; }
+  catch (e) { $('saveMsg').textContent = e.message; }
+});
+
+/* -------------------------------- banco -------------------------------- */
+function fillSelects() {
+  $('entryType').innerHTML = meta.entry_types.map((t) => `<option>${esc(t)}</option>`).join('');
+  $('skillLevel').innerHTML = meta.levels.map((l) => `<option value="${esc(l)}">${esc(LEVEL[l] || l)}</option>`).join('');
+  $('skillLevel').value = 'proyecto';
+}
+async function loadBank() { await Promise.all([loadEntries(), loadSkills()]); }
+
+async function loadEntries() {
+  entriesCache = await api('/entries?q=' + encodeURIComponent($('entryFilter').value));
+  $('entryList').innerHTML = entriesCache.length ? entriesCache.map((e) => `
+    <div class="list-item"><div class="body"><div class="title">${esc(e.title)} <span class="pill">${esc(e.type)}</span></div>
+    <div class="snip">${esc(e.content)}</div></div>
+    <div><button class="sec" data-edit="${e.id}">Editar</button> <button class="danger" data-del="${e.id}">✕</button></div></div>`).join('')
+    : '<p class="muted">Todavía no cargaste nada. Empezá con un perfil breve y tus 2 o 3 mejores proyectos.</p>';
+}
+$('entryFilter').addEventListener('input', loadEntries);
+$('entryList').addEventListener('click', async (ev) => {
+  const edit = ev.target.dataset.edit, del = ev.target.dataset.del;
+  if (edit) { const e = entriesCache.find((x) => x.id == edit);
+    $('entryId').value = e.id; $('entryType').value = e.type; $('entryTitle').value = e.title;
+    $('entryContent').value = e.content; $('entryTags').value = e.tags; $('entryFormTitle').textContent = 'Editando entrada'; }
+  if (del && confirm('¿Borrar esta entrada?')) { await api('/entries/' + del, {method: 'DELETE'}); loadEntries(); }
+});
+function resetEntry() { ['entryId', 'entryTitle', 'entryContent', 'entryTags'].forEach((i) => $(i).value = ''); $('entryFormTitle').textContent = 'Nueva entrada'; }
+$('entryReset').addEventListener('click', resetEntry);
+$('entrySave').addEventListener('click', async () => {
+  const body = {type: $('entryType').value, title: $('entryTitle').value, content: $('entryContent').value, tags: $('entryTags').value};
+  if (!body.title.trim()) { note('entryMsg', 'err', 'Falta el título.'); return; }
+  try { const id = $('entryId').value;
+    await api(id ? '/entries/' + id : '/entries', {method: id ? 'PUT' : 'POST', body});
+    note('entryMsg', 'good', 'Guardado.'); resetEntry(); loadEntries(); }
+  catch (e) { note('entryMsg', 'err', e.message); }
+});
+
+async function loadSkills() {
+  const skills = await api('/skills');
+  $('skillList').innerHTML = skills.length ? skills.map((s) => `
+    <div class="list-item"><div class="body"><div class="title">${esc(s.name)} <span class="pill lvl-${esc(s.level)}">${esc(LEVEL[s.level] || s.level)}</span></div>
+    <div class="snip">${esc(s.notes)}</div></div>
+    <div><button class="sec" data-sedit='${esc(JSON.stringify(s))}'>Editar</button> <button class="danger" data-sdel="${s.id}">✕</button></div></div>`).join('')
+    : '<p class="muted">Sin habilidades cargadas.</p>';
+}
+$('skillList').addEventListener('click', async (ev) => {
+  if (ev.target.dataset.sedit) { const s = JSON.parse(ev.target.dataset.sedit);
+    $('skillName').value = s.name; $('skillLevel').value = s.level; $('skillCat').value = s.category;
+    $('skillAliases').value = s.aliases; $('skillNotes').value = s.notes; }
+  if (ev.target.dataset.sdel && confirm('¿Borrar esta habilidad?')) { await api('/skills/' + ev.target.dataset.sdel, {method: 'DELETE'}); loadSkills(); }
+});
+$('skillSave').addEventListener('click', async () => {
+  const body = {name: $('skillName').value, level: $('skillLevel').value, category: $('skillCat').value,
+                aliases: $('skillAliases').value, notes: $('skillNotes').value};
+  if (!body.name.trim()) { note('skillMsg', 'err', 'Falta el nombre de la herramienta.'); return; }
+  try { await api('/skills', {method: 'POST', body}); note('skillMsg', 'good', 'Guardada.');
+        ['skillName', 'skillCat', 'skillAliases', 'skillNotes'].forEach((i) => $(i).value = ''); loadSkills(); }
+  catch (e) { note('skillMsg', 'err', e.message); }
+});
+$('exportBtn').addEventListener('click', async () => {
+  const data = await api('/export');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+  a.download = 'mi-banco-postulaciones.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try { const r = await api('/import', {method: 'POST', body: JSON.parse(await f.text())});
+        note('ioMsg', 'good', `Importado: ${r.entries} entradas, ${r.skills} habilidades, ${r.answers} respuestas.`); loadBank(); }
+  catch (e) { note('ioMsg', 'err', 'No se pudo importar: ' + e.message); }
+  ev.target.value = '';
+});
+
+/* Importar CV (PDF) */
+$('uploadCvBtn').addEventListener('click', () => $('cvFile').click());
+$('cvFile').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const status = $('cvStatus');
+  status.innerHTML = '<span class="spin"></span>Procesando CV...';
+  try {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const base64 = reader.result;
+        const res = await api('/import/cv', {method: 'POST', body: {pdf_base64: base64, save: true}});
+        const s = res.saved || {entries: 0, skills: 0};
+        note('ioMsg', 'good', `CV procesado: ${s.entries} entradas y ${s.skills} habilidades agregadas a tu banco.`);
+        status.textContent = '¡Listo!';
+        loadBank();
+      } catch (err) {
+        note('ioMsg', 'err', err.message);
+        status.textContent = '';
+      }
+    };
+    reader.readAsDataURL(f);
+  } catch (err) {
+    note('ioMsg', 'err', err.message);
+    status.textContent = '';
+  }
+  ev.target.value = '';
+});
+
+/* Importar GitHub */
+$('ghImportBtn').addEventListener('click', async () => {
+  const url = $('ghUrl').value.trim();
+  if (!url) { note('ioMsg', 'err', 'Ingresá la URL del repositorio de GitHub.'); return; }
+  const deep = $('ghDeep').checked;
+  const status = $('ghStatus');
+  status.innerHTML = '<span class="spin"></span>Analizando repo' + (deep ? ' (clonando y analizando)...' : '...');
+  $('ghImportBtn').disabled = true;
+  try {
+    const res = await api('/import/github', {method: 'POST', body: {url, deep, save: true}});
+    const s = res.saved || {entries: 0, skills: 0};
+    const title = res.entries && res.entries[0] ? res.entries[0].title : url;
+    note('ioMsg', 'good', `Proyecto «${title}» importado: ${s.entries} entrada y ${s.skills} habilidades agregadas.`);
+    status.textContent = '¡Listo!';
+    $('ghUrl').value = '';
+    loadBank();
+  } catch (err) {
+    note('ioMsg', 'err', err.message);
+    status.textContent = '';
+  } finally {
+    $('ghImportBtn').disabled = false;
+  }
+});
+
+/* ------------------------------- historial ------------------------------ */
+async function loadHistory() {
+  const list = await api('/answers' + ($('onlyApproved').checked ? '?approved=true' : ''));
+  $('historyList').innerHTML = list.length ? list.map((a) => `
+    <div class="list-item"><div class="body">
+      <div class="title">${esc(a.question)}</div>
+      <div class="muted">${esc([a.company, a.role].filter(Boolean).join(' · '))} ${a.approved ? '<span class="pill lvl-produccion">aprobada</span>' : ''} <span class="pill">${esc(a.created_at)}</span></div>
+      <div class="snip" style="max-height:none">${esc(a.final || a.draft)}</div></div>
+      <div><button class="sec" data-open="${a.id}">Abrir</button> <button class="danger" data-adel="${a.id}">✕</button></div></div>`).join('')
+    : '<p class="muted">Todavía no hay respuestas.</p>';
+  window._hist = list;
+}
+$('onlyApproved').addEventListener('change', loadHistory);
+$('historyList').addEventListener('click', async (ev) => {
+  if (ev.target.dataset.open) { const a = window._hist.find((x) => x.id == ev.target.dataset.open);
+    document.querySelector('[data-tab=answer]').click(); $('question').value = a.question;
+    show({...a, model: '', seconds: 0}); }
+  if (ev.target.dataset.adel && confirm('¿Borrar esta respuesta?')) { await api('/answers/' + ev.target.dataset.adel, {method: 'DELETE'}); loadHistory(); }
+});
+
+/* -------------------------------- ajustes ------------------------------- */
+function toggleProviderFields() {
+  const p = $('sProvider').value;
+  $('fOllama').style.display = p === 'ollama' ? '' : 'none';
+  $('fOpenai').style.display = p === 'openai_compat' ? '' : 'none';
+  $('fAnthropic').style.display = p === 'anthropic' ? '' : 'none';
+  $('sPull').style.display = p === 'ollama' ? '' : 'none';
+}
+$('sProvider').addEventListener('change', toggleProviderFields);
+async function loadSettings() {
+  const s = await api('/settings');
+  $('sProvider').value = s.provider; $('sModel').value = s.model; $('sOllamaUrl').value = s.ollama_url;
+  $('sOpenaiUrl').value = s.openai_base_url; $('sCtx').value = s.num_ctx; $('sEnglish').value = s.english_level;
+  $('sOpenaiKey').value = ''; $('sAnthropicKey').value = '';
+  $('openaiKeyState').textContent = s.openai_api_key_set ? 'Hay una key guardada. Dejalo vacío para conservarla.' : '';
+  $('anthropicKeyState').textContent = s.anthropic_api_key_set ? 'Hay una key guardada. Dejalo vacío para conservarla.' : '';
+  toggleProviderFields();
+}
+$('sSave').addEventListener('click', async () => {
+  const body = {provider: $('sProvider').value, model: $('sModel').value, ollama_url: $('sOllamaUrl').value,
+    openai_base_url: $('sOpenaiUrl').value, num_ctx: $('sCtx').value, english_level: $('sEnglish').value};
+  if ($('sOpenaiKey').value) body.openai_api_key = $('sOpenaiKey').value;
+  if ($('sAnthropicKey').value) body.anthropic_api_key = $('sAnthropicKey').value;
+  try { await api('/settings', {method: 'PUT', body}); note('sMsg', 'good', 'Guardado.'); loadSettings(); refreshBadge(); }
+  catch (e) { note('sMsg', 'err', e.message); }
+});
+$('sTest').addEventListener('click', async () => {
+  note('sMsg', 'info', 'Probando…');
+  try { const r = await api('/llm/test', {method: 'POST'}); note('sMsg', 'good', `Funciona (${r.seconds}s). El modelo respondió: ${r.reply}`); }
+  catch (e) { note('sMsg', 'err', e.message); }
+});
+$('sPull').addEventListener('click', async () => {
+  try { const r = await api('/llm/pull', {method: 'POST'}); note('sMsg', 'info', r.started ? 'Descarga iniciada. Puede tardar varios minutos.' : 'Ya hay una descarga en curso.'); refreshBadge(); }
+  catch (e) { note('sMsg', 'err', e.message); }
+});
+
+/* --------------------------------- inicio -------------------------------- */
+(async () => {
+  try { meta = await api('/meta'); fillSelects(); } catch (e) {}
+  refreshBadge();
+})();
+</script>
+</body>
+</html>
